@@ -1,0 +1,41 @@
+/* Cost calculator page extras (shares styles.css with the arena). */
+.calc-grid {
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 720px) {
+  .calc-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.calc-table td,
+.calc-table th {
+  white-space: nowrap;
+}
+.calc-table th[scope='row'] {
+  font-weight: 600;
+  min-width: 10rem;
+  white-space: normal;
+}
+.tier {
+  color: var(--brand);
+  font-weight: 800;
+}
+.faq dt {
+  font-weight: 700;
+  margin-top: 0.9rem;
+}
+.faq dd {
+  margin: 0.25rem 0 0;
+}
+.cta {
+  border-left: 4px solid var(--brand);
+}
+.sources li {
+  margin: 0.5rem 0;
+}
+details summary {
+  cursor: pointer;
+  padding: 0.35rem 0;
+}

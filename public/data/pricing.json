@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "lastUpdated": "2026-11-27",
+  "currency": "USD",
+  "unit": "per 1M tokens",
+  "note": "Standard (non-batch, non-cached) API list prices for text input and output, copied from each provider's official pricing page on the date shown. Prices change often - always verify with the provider before budgeting. Models whose price could not be verified on an official page are left out on purpose.",
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "officialPricingUrl": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "verifiedOn": "2026-11-27",
+      "notes": "Base input and output prices. Prompt caching, batch, fast mode and US-only inference change the price and are not included.",
+      "models": [
+        { "id": "claude-fable-5-2", "name": "Claude Fable 5.2", "input": 8, "output": 40 },
+        { "id": "claude-opus-5-5", "name": "Claude Opus 5.5", "input": 4, "output": 20 },
+        { "id": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5", "input": 2, "output": 10 },
+        {
+          "id": "claude-haiku-5-5",
+          "name": "Claude Haiku 5.5",
+          "input": 0.1,
+          "output": 0.5,
+          "tiers": [{ "aboveInputTokens": 100000, "input": 0.5, "output": 2.5 }],
+          "tierNote": "Requests whose prompt is over 100,000 tokens pay $0.50 input / $2.50 output for the whole request."
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "officialPricingUrl": "https://developers.openai.com/api/docs/pricing",
+      "verifiedOn": "2026-11-27",
+      "notes": "Standard tier, short-context prices (prompts up to 272K input tokens). Long-context, cached-input, Batch, Flex and Priority prices are not included.",
+      "models": [
+        { "id": "gpt-6.2-astra", "name": "GPT-6.2 Astra", "input": 8, "output": 40 },
+        { "id": "gpt-6.2-sol", "name": "GPT-6.2 Sol", "input": 2, "output": 10 },
+        { "id": "gpt-6.1-sol", "name": "GPT-6.1 Sol", "input": 2, "output": 10 },
+        { "id": "gpt-6.1-terra", "name": "GPT-6.1 Terra", "input": 1, "output": 5 },
+        { "id": "gpt-6-luna", "name": "GPT-6 Luna", "input": 0.1, "output": 0.5 },
+        { "id": "gpt-5.6-luna", "name": "GPT-5.6 Luna", "input": 0.2, "output": 1.2 },
+        { "id": "gpt-4.1-mini", "name": "GPT-4.1 mini", "input": 0.4, "output": 1.6 },
+        { "id": "gpt-4o-mini", "name": "GPT-4o mini", "input": 0.15, "output": 0.6 }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "officialPricingUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "verifiedOn": null,
+      "notes": "No Gemini prices are listed yet: Google's official Gemini API pricing page could not be reached to verify them on 2026-11-27, and unverified prices are left out rather than guessed. Check the official page.",
+      "models": []
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "officialPricingUrl": "https://openrouter.ai/models",
+      "verifiedOn": null,
+      "notes": "OpenRouter prices vary by model and route, so none are listed here. In the arena, OpenRouter responses show the cost OpenRouter itself reports for the request when it is included.",
+      "models": []
+    }
+  ]
+}

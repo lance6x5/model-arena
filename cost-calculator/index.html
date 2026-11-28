@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI API Cost Calculator – Compare LLM Token Prices | Duelbench</title>
+    <meta
+      name="description"
+      content="Free AI API cost calculator. Enter input and output tokens and requests per day (or paste text) to compare the cost per request, per day and per month of Claude, GPT and other LLM APIs. Prices from official pricing pages, last updated %PRICING_LAST_UPDATED%."
+    />
+    <meta name="author" content="Silverlight DevTech" />
+    <meta name="copyright" content="© 2026 Silverlight DevTech" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#8f1d2c" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#140f11" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://lance6x5.github.io/model-arena/cost-calculator/" />
+    <link rel="icon" type="image/svg+xml" href="/model-arena/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/model-arena/icon-192.png" />
+    <link rel="apple-touch-icon" href="/model-arena/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Duelbench" />
+    <meta property="og:title" content="AI API Cost Calculator – Compare LLM Token Prices" />
+    <meta property="og:description" content="Compare the cost per request, per day and per month of popular LLM APIs. Free, no sign-up, no API key." />
+    <meta property="og:url" content="https://lance6x5.github.io/model-arena/cost-calculator/" />
+    <meta property="og:image" content="https://lance6x5.github.io/model-arena/og-cost-calculator.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AI API Cost Calculator by Duelbench: compare LLM token prices" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "AI API Cost Calculator",
+        "url": "https://lance6x5.github.io/model-arena/cost-calculator/",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (web browser)",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "publisher": { "@type": "Organization", "name": "Silverlight DevTech", "url": "https://lance6x5.github.io/" }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is the cost of an AI API request calculated?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Providers charge per token, with separate prices for input (your prompt) and output (the model's answer), usually quoted per million tokens. Cost per request = input tokens × input price ÷ 1,000,000 + output tokens × output price ÷ 1,000,000. Multiply by requests per day for a daily cost, and by 30 for a monthly estimate." }
+          },
+          {
+            "@type": "Question",
+            "name": "How many tokens is my text?",
+            "acceptedAnswer": { "@type": "Answer", "text": "A common rule of thumb for English is about 4 characters (roughly three-quarters of a word) per token. Paste your text into the calculator for an estimate. Real counts depend on each model's tokenizer; newer Claude models, for example, produce about 30% more tokens for the same text." }
+          },
+          {
+            "@type": "Question",
+            "name": "Where do the prices come from and how current are they?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Every price is copied by hand from the provider's official pricing page and stored in one file, pricing.json, with the date it was last updated and a link to each official page. Models whose price could not be verified on an official page are left out. Prices change often, so always verify with the provider before budgeting." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the calculator include caching, batch or long-context discounts?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. It uses standard list prices for text input and output. Prompt caching and batch processing can make requests much cheaper, while long-context or regional pricing can make them more expensive. Where a model has a documented long-prompt price (for example Claude Haiku 5.5 above 100,000 prompt tokens), the calculator applies it and marks the row." }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need an API key or an account?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. The cost calculator runs entirely in your browser with no key and no sign-up. To compare real answers from several models side by side, use the Duelbench model arena with your own API keys." }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <a class="skip-link" href="#main">Skip to content</a>
+      <header class="app-header">
+        <a class="brand" href="/model-arena/" aria-label="Duelbench model arena">
+          <img src="/model-arena/mark.svg" alt="" width="36" height="36" />
+          <span class="brand-text">
+            <span class="brand-name">Duel<span class="brand-accent">bench</span></span>
+            <span class="brand-tagline">Same prompt. Every model. You judge.</span>
+          </span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            <li><a href="/model-arena/">Model arena</a></li>
+            <li><a href="/model-arena/cost-calculator/" aria-current="page">Cost calculator</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <main id="main" tabindex="-1" class="main">
+        <h1>AI API Cost Calculator – Compare LLM Token Prices</h1>
+        <p class="lede">
+          Estimate what an AI API will cost before you build. Enter the tokens per request and how many requests you make per day, or
+          paste some text to estimate tokens, and compare the cost per request, per day and per month across popular models. Free, no
+          sign-up, no API key.
+        </p>
+
+        <form id="calc-form" class="panel" aria-label="Cost inputs">
+          <div class="calc-grid">
+            <div class="field">
+              <label for="in-tokens">Input tokens per request</label>
+              <input id="in-tokens" type="number" min="0" step="1" inputmode="numeric" value="1000" />
+            </div>
+            <div class="field">
+              <label for="out-tokens">Output tokens per request</label>
+              <input id="out-tokens" type="number" min="0" step="1" inputmode="numeric" value="500" />
+            </div>
+            <div class="field">
+              <label for="rpd">Requests per day</label>
+              <input id="rpd" type="number" min="0" step="1" inputmode="numeric" value="100" />
+            </div>
+            <div class="field">
+              <label for="provider-filter">Provider</label>
+              <select id="provider-filter">
+                <option value="">All providers</option>
+              </select>
+            </div>
+          </div>
+          <details>
+            <summary><strong>Paste text to estimate tokens</strong></summary>
+            <div class="field">
+              <label for="paste-text">Text (stays in your browser)</label>
+              <textarea id="paste-text" rows="4" placeholder="Paste a typical prompt or answer…"></textarea>
+              <p id="paste-estimate" class="small muted" aria-live="polite">≈ 0 tokens (0 characters)</p>
+            </div>
+            <div class="actions start">
+              <button type="button" class="btn" id="use-as-input">Use as input tokens</button>
+              <button type="button" class="btn" id="use-as-output">Use as output tokens</button>
+            </div>
+            <p class="small muted">Estimate: about 4 characters per token for English. Real tokenizers differ by model.</p>
+          </details>
+        </form>
+
+        <p class="warning small" role="note">
+          Prices change often. These are standard list prices (no caching or batch discounts), last updated
+          <strong id="last-updated">%PRICING_LAST_UPDATED%</strong>. Always verify with the provider before budgeting.
+        </p>
+        <p id="calc-status" class="small muted" aria-live="polite">
+          Showing costs for 1,000 input + 500 output tokens per request, 100 requests per day.
+        </p>
+        <div class="table-wrap panel">
+          <table class="data-table calc-table">
+            <caption class="visually-hidden">Estimated cost per model, cheapest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Provider</th>
+                <th scope="col" class="num">Input / 1M</th>
+                <th scope="col" class="num">Output / 1M</th>
+                <th scope="col" class="num">Per request</th>
+                <th scope="col" class="num">Per day</th>
+                <th scope="col" class="num">Per month (30 days)</th>
+              </tr>
+            </thead>
+            <tbody id="calc-body">
+<!--PRICING_ROWS-->
+            </tbody>
+          </table>
+        </div>
+
+        <section class="panel" aria-labelledby="src-h">
+          <h2 id="src-h">Where the prices come from</h2>
+          <p class="small">
+            All prices live in one file, <a href="/model-arena/data/pricing.json">pricing.json</a>, copied from each provider's official
+            pricing page. Models whose price could not be verified on an official page are left out rather than guessed.
+          </p>
+          <ul id="sources" class="sources">
+<!--PRICING_SOURCES-->
+          </ul>
+        </section>
+
+        <section class="panel cta" aria-labelledby="cta-h">
+          <h2 id="cta-h">See real answers, not just prices</h2>
+          <p>
+            Cheapest isn't always best. The <a href="/model-arena/">Duelbench model arena</a> sends one prompt to 2–4 models side by side
+            with your own API keys and shows each answer with its time to first token, token counts and estimated cost. Vote blind to
+            find the model that is good enough for the price.
+          </p>
+        </section>
+
+        <section aria-labelledby="faq-h" class="prose">
+          <h2 id="faq-h">Frequently asked questions</h2>
+          <dl class="faq">
+            <dt>How is the cost of an AI API request calculated?</dt>
+            <dd>
+              Providers charge per token, with separate prices for input (your prompt) and output (the model's answer), usually quoted per
+              million tokens. Cost per request = input tokens × input price ÷ 1,000,000 + output tokens × output price ÷ 1,000,000.
+              Multiply by requests per day for a daily cost, and by 30 for a monthly estimate.
+            </dd>
+            <dt>How many tokens is my text?</dt>
+            <dd>
+              A common rule of thumb for English is about 4 characters (roughly three-quarters of a word) per token. Paste your text above
+              for an estimate. Real counts depend on each model's tokenizer; newer Claude models, for example, produce about 30% more
+              tokens for the same text.
+            </dd>
+            <dt>Where do the prices come from and how current are they?</dt>
+            <dd>
+              Every price is copied by hand from the provider's official pricing page and stored in one file, pricing.json, with the date it
+              was last updated and a link to each official page. Models whose price could not be verified on an official page are left
+              out. Prices change often, so always verify with the provider before budgeting.
+            </dd>
+            <dt>Does the calculator include caching, batch or long-context discounts?</dt>
+            <dd>
+              No. It uses standard list prices for text input and output. Prompt caching and batch processing can make requests much
+              cheaper, while long-context or regional pricing can make them more expensive. Where a model has a documented long-prompt
+              price (for example Claude Haiku 5.5 above 100,000 prompt tokens), the calculator applies it and marks the row with *.
+            </dd>
+            <dt>Do I need an API key or an account?</dt>
+            <dd>
+              No. The cost calculator runs entirely in your browser with no key and no sign-up. To compare real answers from several models
+              side by side, use the <a href="/model-arena/">Duelbench model arena</a> with your own API keys.
+            </dd>
+          </dl>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <p class="small">
+          Feedback:
+          <a id="fb-bug" href="https://github.com/lance6x5/model-arena/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">Report a bug</a>
+          ·
+          <a id="fb-feature" href="https://github.com/lance6x5/model-arena/issues/new?template=feature_request.yml" target="_blank" rel="noopener noreferrer">Request a feature</a>
+          <span class="muted">(opens GitHub — a free GitHub account is required. Don't include personal data.)</span>
+        </p>
+        <p class="small">
+          This calculator runs in your browser. Text you paste is never sent anywhere; the only outside request is one anonymous visit
+          count.
+        </p>
+        <p id="app-version" class="app-version small">Duelbench</p>
+        <p id="visit-count" class="visit-count" aria-live="polite" hidden></p>
+        <p class="studio-credit">
+          <img src="/model-arena/silverlight-mark.svg" alt="" width="16" height="16" />
+          <span>A Silverlight DevTech project</span>
+          <span aria-hidden="true">·</span>
+          <span>© 2026 Silverlight DevTech</span>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/lance6x5/model-arena/blob/main/LICENSE.md">Noncommercial license</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://lance6x5.github.io/">More apps</a>
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="/src/calculator/main.js"></script>
+  </body>
+</html>
