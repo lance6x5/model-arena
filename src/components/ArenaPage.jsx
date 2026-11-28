@@ -322,8 +322,10 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
           )}
           {result && (
             <p className="small muted">
-              ~ = estimated (about 4 characters per token) because the provider did not report usage. Costs are estimates from list
-              prices{pricing ? ` last updated ${pricing.lastUpdated}` : ''}; verify with the provider.{' '}
+              {result.panels.some((p) => p.inputEstimated || p.outputEstimated)
+                ? '~ = estimated (about 4 characters per token) because the provider did not report usage. '
+                : ''}
+              Costs are estimates from list prices{pricing ? ` last updated ${pricing.lastUpdated}` : ''}; verify with the provider.{' '}
               <a href={`${import.meta.env.BASE_URL}cost-calculator/`}>How prices are calculated</a>
             </p>
           )}

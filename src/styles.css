@@ -826,3 +826,6 @@ thead th {
   border-radius: 0;
   text-align: center;
 }
+.response > .link-btn {
+  align-self: flex-start;
+}
