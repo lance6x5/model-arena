@@ -19,23 +19,27 @@
   white-space: normal;
 }
 .tier {
-  color: var(--brand);
-  font-weight: 800;
+  color: var(--walnut);
+  font-weight: 700;
 }
 .faq dt {
   font-weight: 700;
-  margin-top: 0.9rem;
+  font-size: 1.05rem;
+  margin-top: 1.25rem;
 }
 .faq dd {
   margin: 0.25rem 0 0;
 }
 .cta {
-  border-left: 4px solid var(--brand);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
 }
 .sources li {
   margin: 0.5rem 0;
 }
 details summary {
   cursor: pointer;
-  padding: 0.35rem 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
 }

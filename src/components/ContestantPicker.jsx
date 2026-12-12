@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ALL_PROVIDER_IDS, CUSTOM_ID } from '../lib/providers/index.js';
 import { providerFor, defaultModelFor } from '../lib/settings.js';
+import { maskKey } from '../lib/keyStore.js';
+import { CheckIcon, KeyIcon, PawnIcon } from './Icons.jsx';
 
 const OTHER = '__other__';
 
@@ -52,9 +54,22 @@ export default function ContestantPicker({ index, contestant, settings, onChange
   };
 
   const name = `Contestant ${index + 1}`;
+  const key = getKey(provider.id) || '';
+  let ready;
+  let readyText;
+  if (provider.id === CUSTOM_ID) {
+    ready = provider.valid;
+    readyText = provider.valid ? `Endpoint ${String(provider.origin).replace(/^https?:\/\//, '')}` : 'Endpoint not set up yet';
+  } else {
+    ready = Boolean(key);
+    readyText = key ? `Key ready ${maskKey(key)}` : `No ${provider.shortLabel} key yet`;
+  }
   return (
-    <fieldset className="contestant" disabled={disabled}>
-      <legend>{name}</legend>
+    <fieldset className={`contestant seat-${index % 2 ? 'dark' : 'light'}`} disabled={disabled}>
+      <legend>
+        <PawnIcon size={18} className="legend-piece" />
+        {name}
+      </legend>
       <div className="field">
         <label htmlFor={`${uid}-p`}>Provider</label>
         <select
@@ -69,6 +84,15 @@ export default function ContestantPicker({ index, contestant, settings, onChange
           ))}
         </select>
       </div>
+      <p className={`key-ready small ${ready ? 'is-ready' : 'is-missing'}`}>
+        {ready ? <CheckIcon size={16} /> : <KeyIcon size={16} />}
+        <span>{readyText}</span>
+        {!ready && (
+          <a href="#/settings" className="key-ready-link">
+            {provider.id === CUSTOM_ID ? 'Set up' : 'Add key'}
+          </a>
+        )}
+      </p>
       <div className="field">
         <div className="field-head">
           <label htmlFor={`${uid}-m`}>Model</label>
@@ -129,7 +153,7 @@ export default function ContestantPicker({ index, contestant, settings, onChange
         )}
       </div>
       {canRemove && (
-        <button type="button" className="link-btn small danger-text" onClick={onRemove}>
+        <button type="button" className="link-btn small danger-text remove-seat" onClick={onRemove}>
           Remove {name.toLowerCase()}
         </button>
       )}

@@ -89,8 +89,8 @@ export default defineConfig({
         name: 'Duelbench - AI Model Arena',
         short_name: 'Duelbench',
         description: 'Send one prompt to 2-4 AI models side by side with your own keys. Compare answers, speed, tokens and cost.',
-        theme_color: '#8f1d2c',
-        background_color: '#faf7f6',
+        theme_color: '#4a2f1c',
+        background_color: '#f5efe2',
         display: 'standalone',
         start_url: '/model-arena/',
         scope: '/model-arena/',
@@ -102,7 +102,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,json,woff2}'],
         globIgnores: ['**/og-*.png'],
         navigateFallback: 'index.html',
         // The calculator and open build are real pages, not SPA routes.

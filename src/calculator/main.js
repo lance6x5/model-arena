@@ -12,7 +12,7 @@ import { renderRows, renderSources, DEFAULT_CALC } from '../lib/calcRender.js';
 import { fetchVisits, formatVisits, CALC_COUNTER_KEY, CALC_SESSION_FLAG } from '../lib/visits.js';
 import { APP_VERSION, buildIssueUrl } from '../lib/feedback.js';
 
-initInstallButton({ appName: 'Duelbench', selector: '.app-header' });
+initInstallButton({ appName: 'Duelbench', selector: '.header-inner' });
 
 const $ = (id) => document.getElementById(id);
 const form = $('calc-form');

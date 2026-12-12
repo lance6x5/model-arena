@@ -77,8 +77,10 @@ function CustomEndpoint({ settings, onChange, keyStore, onKeyChange, notify }) {
             type="checkbox"
             checked={settings.custom.includeUsage}
             onChange={(e) => onChange({ custom: { ...settings.custom, includeUsage: e.target.checked } })}
-          />{' '}
-          Ask for token usage (<code>stream_options.include_usage</code>). Turn off if your server rejects it.
+          />
+          <span>
+            Ask for token usage (<code>stream_options.include_usage</code>). Turn off if your server rejects it.
+          </span>
         </label>
         <div className="actions start">
           <button type="submit" className="btn primary" disabled={Boolean(url.trim()) && !norm.ok}>

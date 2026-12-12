@@ -52,7 +52,7 @@ export default function SendPreviewDialog({ entries, system, prompt, maxTokens, 
       </div>
       <p className="small muted">
         {chars.toLocaleString()} characters of prompt text, max {Number(maxTokens).toLocaleString()} output tokens per model.
-        {blind ? ' Blind mode: the response columns will be shuffled and labelled A–D until you vote.' : ''}
+        {blind ? ' Blind mode: the columns will be shuffled and labelled A–D until you record a result.' : ''}
       </p>
       {unfilled.length > 0 && (
         <p className="warning small" role="alert">

@@ -157,3 +157,76 @@ export function finalizePanel(p, { pricing, system = '', prompt = '' } = {}) {
     costEstimated: cost.estimated,
   };
 }
+
+/**
+ * Result of a round in chess notation: "1–0" / "0–1" for a two-model round,
+ * "½–½" for a tie, "A wins" (etc.) for 3-4 models, and "*" when no result was
+ * recorded (chess notation for a game without a result).
+ */
+export function resultNotation(c) {
+  const winner = c?.vote?.winner;
+  if (!winner) return '*';
+  if (winner === 'tie') return '½–½';
+  const slots = (c.panels || []).map((p) => p.slot);
+  if (slots.length === 2 && slots.includes(winner)) return winner === slots[0] ? '1–0' : '0–1';
+  return `${winner} wins`;
+}
+
+/**
+ * Head-to-head crosstable from blind votes (the same votes as the leaderboard).
+ * A win beats every other model in that round; a tie is a draw between every
+ * pair. Returns { players, cell(rowKey, colKey) } where players follow the
+ * leaderboard order and cell gives the row player's record against the column
+ * player: { wins, losses, draws, points } (a draw is half a point), or null
+ * when they never met.
+ */
+export function buildCrosstable(comparisons = []) {
+  const players = buildLeaderboard(comparisons).map(({ key, model, providerLabel, providerId }) => ({ key, model, providerLabel, providerId }));
+  const cells = new Map();
+  const add = (a, b, field) => {
+    const id = `${a}\u0000${b}`;
+    if (!cells.has(id)) cells.set(id, { wins: 0, losses: 0, draws: 0, points: 0 });
+    const c = cells.get(id);
+    c[field]++;
+    c.points = c.wins + c.draws / 2;
+  };
+  for (const c of comparisons) {
+    if (!c?.blind || !c.vote || !Array.isArray(c.panels)) continue;
+    const panels = c.panels.filter((p) => p && p.providerId);
+    const keys = panels.map((p) => modelKey(p.providerId, p.model));
+    if (c.vote.winner === 'tie') {
+      for (let i = 0; i < keys.length; i++)
+        for (let j = 0; j < keys.length; j++) if (i !== j && keys[i] !== keys[j]) add(keys[i], keys[j], 'draws');
+      continue;
+    }
+    const w = panels.findIndex((p) => p.slot === c.vote.winner);
+    if (w < 0) continue;
+    keys.forEach((k, i) => {
+      if (i === w || k === keys[w]) return;
+      add(keys[w], k, 'wins');
+      add(k, keys[w], 'losses');
+    });
+  }
+  return { players, cell: (a, b) => cells.get(`${a}\u0000${b}`) || null };
+}
+
+/** Slot of the panel that finished fastest (total time), or null if fewer than two finished. */
+export function fastestSlot(panels = []) {
+  const done = panels.filter((p) => p && p.status === 'done' && Number.isFinite(p.totalMs) && p.text);
+  if (done.length < 2) return null;
+  return done.reduce((a, b) => (b.totalMs < a.totalMs ? b : a)).slot;
+}
+
+/** Contestants (provider + model) to replay a saved comparison, in its column order. */
+export function rematchContestants(c, fallback = []) {
+  return normalizeContestants((c?.panels || []).map((p) => ({ providerId: p.providerId, model: p.model })), fallback);
+}
+
+/** Chess-style points: 1.5 -> "1½", 0.5 -> "½", 2 -> "2". */
+export function formatPoints(n) {
+  if (!Number.isFinite(n)) return '—';
+  const whole = Math.floor(n);
+  const half = n - whole >= 0.5;
+  if (!half) return String(whole);
+  return whole ? `${whole}½` : '½';
+}

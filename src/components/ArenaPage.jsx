@@ -1,15 +1,28 @@
-import { useId, useMemo, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useArenaRun } from '../hooks.js';
 import ContestantPicker from './ContestantPicker.jsx';
 import ResponsePanel from './ResponsePanel.jsx';
 import SendPreviewDialog from './SendPreviewDialog.jsx';
 import { extractVariables, fillTemplate, humanizeVariable } from '../lib/template.js';
-import { MAX_CONTESTANTS, MIN_CONTESTANTS, SLOT_LABELS, finalizePanel, shuffledOrder } from '../lib/arena.js';
+import { MAX_CONTESTANTS, MIN_CONTESTANTS, SLOT_LABELS, fastestSlot, finalizePanel, resultNotation, shuffledOrder } from '../lib/arena.js';
 import { providerFor, defaultModelFor } from '../lib/settings.js';
 import { CUSTOM_ID, KEY_NOTICE, MAX_TOKENS_LIMIT } from '../lib/providers/index.js';
 import { isOriginAllowed, currentBuildMode, OPEN_BUILD_PATH } from '../lib/csp.js';
 import { newId } from '../lib/id.js';
 import { formatUsd } from '../lib/pricing.js';
+import { AlertIcon, KingIcon, SendIcon, StopIcon } from './Icons.jsx';
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+
+/** The checkered strip between two contestants (decorative). */
+const BoardDivider = ({ label }) => (
+  <div className="board-divider" aria-hidden="true">
+    <span className="board-divider-strip" />
+    {label && <span className="board-divider-label">{label}</span>}
+    <span className="board-divider-strip" />
+  </div>
+);
 
 /** Problems that block sending, one message per contestant. */
 function checkEntries(entries, mode) {
@@ -39,7 +52,18 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
   const [revealed, setRevealed] = useState(true);
   const [runCtx, setRunCtx] = useState({ system: '', prompt: '' });
   const [runBlind, setRunBlind] = useState(false);
+  const [roundNo, setRoundNo] = useState(0);
+  const resultsRef = useRef(null);
   const mode = currentBuildMode();
+
+  // When a round starts, bring the board into view and move focus to it.
+  useEffect(() => {
+    if (!roundNo) return;
+    const el = resultsRef.current;
+    if (!el) return;
+    el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+  }, [roundNo]);
 
   const variables = useMemo(() => extractVariables(`${draft.system}\n${draft.prompt}`), [draft.system, draft.prompt]);
   const filledSystem = fillTemplate(draft.system, draft.values);
@@ -89,6 +113,7 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
     const ordered = order.map((idx, pos) => ({ ...entries[idx], slot: SLOT_LABELS[pos] }));
     setRevealed(!blind);
     setRunBlind(blind);
+    setRoundNo((n) => n + 1);
     const maxTokens = settings.maxTokens;
     const final = await run(ordered, { system, prompt, maxTokens });
     if (!final) return; // superseded by a newer run
@@ -105,7 +130,7 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
       vote: null,
     };
     setResult(comparison);
-    if (await onSaveComparison(comparison)) notify(blind ? 'Saved to history. Now vote for the best answer.' : 'Comparison saved to history');
+    if (await onSaveComparison(comparison)) notify(blind ? 'Round saved. Now record the result.' : 'Round saved to history');
   };
 
   const vote = async (winner) => {
@@ -114,163 +139,186 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
     setResult(next);
     setRevealed(true);
     await onSaveComparison(next);
-    notify(winner === 'tie' ? 'Recorded a tie. Names revealed.' : `Vote recorded for Model ${winner}. Names revealed.`);
+    notify(winner === 'tie' ? 'Draw recorded. Names revealed.' : `Model ${winner} wins. Names revealed.`);
   };
 
   const shownPanels = result ? result.panels : panels.map((p) => finalizePanel(p, { pricing, system: runCtx.system, prompt: runCtx.prompt }));
   const blindActive = runBlind && !revealed;
   const totalCost = result?.panels.reduce((s, p) => (p.costUsd === null ? s : s + p.costUsd), 0);
+  const fastest = result ? fastestSlot(result.panels) : null;
+  const pair = contestants.length === 2;
+  const shortcut = isMac() ? 'Cmd + Enter' : 'Ctrl + Enter';
+  const onFormKeyDown = (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !running) openPreview(e);
+  };
 
   return (
-    <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`}>Model arena</h1>
-      <p className="lede">
-        Send one prompt to 2–4 models side by side and compare answers, speed, tokens and cost. Bring your own API keys; nothing
-        is sent until you check the request and press Send.
-      </p>
-
-      <form className="panel" onSubmit={openPreview} aria-label="Prompt and contestants">
-        <div className="field">
-          <label htmlFor={`${uid}-sys`}>
-            System prompt <span className="muted small">(optional)</span>
-          </label>
-          <textarea
-            id={`${uid}-sys`}
-            rows={2}
-            value={draft.system}
-            onChange={(e) => setDraft((d) => ({ ...d, system: e.target.value }))}
-            placeholder="e.g. You are a concise assistant."
-          />
-        </div>
-        <div className="field">
-          <div className="field-head">
-            <label htmlFor={`${uid}-prompt`}>Prompt</label>
-            <span className="small">
-              <a href="#/prompts">Import from Promptvault</a>
-              {' · '}
-              <button
-                type="button"
-                className="link-btn small"
-                disabled={!draft.prompt.trim()}
-                onClick={() =>
-                  onSavePrompt({
-                    id: newId('p'),
-                    title: draft.prompt.split('\n')[0].slice(0, 60),
-                    body: draft.prompt,
-                    system: draft.system,
-                    tags: [],
-                    category: '',
-                    notes: '',
-                    source: 'duelbench',
-                    importedAt: Date.now(),
-                  })
-                }
-              >
-                Save prompt
-              </button>
-            </span>
-          </div>
-          <textarea
-            id={`${uid}-prompt`}
-            rows={6}
-            required
-            value={draft.prompt}
-            onChange={(e) => setDraft((d) => ({ ...d, prompt: e.target.value }))}
-            placeholder="Ask anything. Use {{variables}} for parts you want to fill in, e.g. Summarise {{text}} for {{audience}}."
-            aria-describedby={`${uid}-vars-hint`}
-          />
-          <p id={`${uid}-vars-hint`} className="small muted">
-            Tip: <code>{'{{name}}'}</code> creates a fill-in field below.
-          </p>
-        </div>
-
-        {variables.length > 0 && (
-          <fieldset className="variables">
-            <legend>Variables</legend>
-            <div className="grid-2">
-              {variables.map((v) => (
-                <div className="field" key={v}>
-                  <label htmlFor={`${uid}-var-${v}`}>{humanizeVariable(v)}</label>
-                  <textarea
-                    id={`${uid}-var-${v}`}
-                    rows={1}
-                    value={draft.values?.[v] ?? ''}
-                    onChange={(e) => setDraft((d) => ({ ...d, values: { ...d.values, [v]: e.target.value } }))}
-                  />
-                </div>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
-        <h2 className="section-title">Contestants</h2>
-        <div className="contestants">
-          {contestants.map((c, i) => (
-            <ContestantPicker
-              key={i}
-              index={i}
-              contestant={c}
-              settings={settings}
-              onChange={(patch) => setContestant(i, patch)}
-              onRemove={() => removeContestant(i)}
-              canRemove={contestants.length > MIN_CONTESTANTS}
-              getKey={(id) => keyStore.get(id)}
-              onFetched={onFetched}
-              disabled={running}
-            />
-          ))}
-        </div>
-        <div className="row wrap">
-          <button type="button" className="btn" onClick={addContestant} disabled={running || contestants.length >= MAX_CONTESTANTS}>
-            Add contestant
-          </button>
-          <div className="field inline">
-            <label htmlFor={`${uid}-max`}>Max output tokens</label>
-            <input
-              id={`${uid}-max`}
-              type="number"
-              min="1"
-              max={MAX_TOKENS_LIMIT}
-              inputMode="numeric"
-              value={settings.maxTokens}
-              onChange={(e) => onSettingsChange({ maxTokens: e.target.value === '' ? '' : Number(e.target.value) })}
-            />
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={settings.blind} onChange={(e) => onSettingsChange({ blind: e.target.checked })} /> Blind mode
-            <span className="small muted"> (hide names until you vote)</span>
-          </label>
-        </div>
-
-        <p className="notice small" role="note">
-          {KEY_NOTICE} <a href="#/settings">Manage keys</a>.
+    <section aria-labelledby={`${uid}-h`} className="arena">
+      <div className="page-head">
+        <h1 id={`${uid}-h`}>Model arena</h1>
+        <p className="lede">
+          One prompt, two to four models, answers side by side. Each column keeps its own clock, token count and cost. Nothing is sent until
+          you check the request and press Send.
         </p>
-        {problems.length > 0 && (
-          <ul className="error-list" role="alert">
-            {problems.map((p) => (
-              <li key={p}>{p}</li>
+      </div>
+
+      <form className="arena-form" onSubmit={openPreview} onKeyDown={onFormKeyDown} aria-label="Prompt and contestants">
+        <div className="sheet prompt-sheet">
+          <div className="field">
+            <label htmlFor={`${uid}-sys`}>
+              System prompt <span className="optional">optional</span>
+            </label>
+            <textarea
+              id={`${uid}-sys`}
+              rows={2}
+              value={draft.system}
+              onChange={(e) => setDraft((d) => ({ ...d, system: e.target.value }))}
+              placeholder="e.g. You are a concise assistant."
+            />
+          </div>
+          <div className="field">
+            <div className="field-head">
+              <label htmlFor={`${uid}-prompt`}>Prompt</label>
+              <span className="field-tools small">
+                <a href="#/prompts">Import from Promptvault</a>
+                <button
+                  type="button"
+                  className="link-btn small"
+                  disabled={!draft.prompt.trim()}
+                  onClick={() =>
+                    onSavePrompt({
+                      id: newId('p'),
+                      title: draft.prompt.split('\n')[0].slice(0, 60),
+                      body: draft.prompt,
+                      system: draft.system,
+                      tags: [],
+                      category: '',
+                      notes: '',
+                      source: 'duelbench',
+                      importedAt: Date.now(),
+                    })
+                  }
+                >
+                  Save prompt
+                </button>
+              </span>
+            </div>
+            <textarea
+              id={`${uid}-prompt`}
+              rows={6}
+              required
+              value={draft.prompt}
+              onChange={(e) => setDraft((d) => ({ ...d, prompt: e.target.value }))}
+              placeholder="Ask anything. Use {{variables}} for parts you want to fill in, e.g. Summarise {{text}} for {{audience}}."
+              aria-describedby={`${uid}-vars-hint`}
+            />
+            <p id={`${uid}-vars-hint`} className="small muted">
+              <code>{'{{name}}'}</code> creates a fill-in field below. Press <kbd>{shortcut}</kbd> to check and send.
+            </p>
+          </div>
+
+          {variables.length > 0 && (
+            <fieldset className="variables">
+              <legend>Variables</legend>
+              <div className="grid-2">
+                {variables.map((v) => (
+                  <div className="field" key={v}>
+                    <label htmlFor={`${uid}-var-${v}`}>{humanizeVariable(v)}</label>
+                    <textarea
+                      id={`${uid}-var-${v}`}
+                      rows={1}
+                      value={draft.values?.[v] ?? ''}
+                      onChange={(e) => setDraft((d) => ({ ...d, values: { ...d.values, [v]: e.target.value } }))}
+                    />
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </div>
+
+        <div className="pairing">
+          <div className="pairing-head">
+            <h2 className="section-title">The pairing</h2>
+            <p className="small muted">
+              {KEY_NOTICE} <a href="#/settings">Manage keys</a>
+            </p>
+          </div>
+          <div className={`contestants count-${contestants.length}${pair ? ' pair' : ''}`}>
+            {contestants.map((c, i) => (
+              <Fragment key={i}>
+                {pair && i === 1 && <BoardDivider label="vs" />}
+                <ContestantPicker
+                  index={i}
+                  contestant={c}
+                  settings={settings}
+                  onChange={(patch) => setContestant(i, patch)}
+                  onRemove={() => removeContestant(i)}
+                  canRemove={contestants.length > MIN_CONTESTANTS}
+                  getKey={(id) => keyStore.get(id)}
+                  onFetched={onFetched}
+                  disabled={running}
+                />
+              </Fragment>
             ))}
-          </ul>
+          </div>
+          <div className="round-options">
+            <button type="button" className="btn" onClick={addContestant} disabled={running || contestants.length >= MAX_CONTESTANTS}>
+              Add contestant
+            </button>
+            <div className="field inline">
+              <label htmlFor={`${uid}-max`}>Max output tokens</label>
+              <input
+                id={`${uid}-max`}
+                type="number"
+                min="1"
+                max={MAX_TOKENS_LIMIT}
+                inputMode="numeric"
+                value={settings.maxTokens}
+                onChange={(e) => onSettingsChange({ maxTokens: e.target.value === '' ? '' : Number(e.target.value) })}
+              />
+            </div>
+            <label className="check switch">
+              <input type="checkbox" role="switch" checked={settings.blind} onChange={(e) => onSettingsChange({ blind: e.target.checked })} />
+              <span>
+                Blind mode
+                <span className="small muted switch-hint">Names hidden until you record a result</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {problems.length > 0 && (
+          <div className="error-list" role="alert">
+            <AlertIcon size={20} />
+            <ul>
+              {problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </div>
         )}
-        <div className="actions start">
+        <div className="actions start send-bar">
           <button type="submit" className="btn primary" disabled={running}>
-            Preview &amp; send
+            <SendIcon size={18} />
+            Check &amp; send
           </button>
           {running && (
             <button type="button" className="btn danger" onClick={stopAll}>
+              <StopIcon size={18} />
               Stop all
             </button>
           )}
           {!running && shownPanels.length > 0 && (
             <button
               type="button"
-              className="btn"
+              className="btn ghost"
               onClick={() => {
                 reset();
                 setResult(null);
               }}
             >
-              Clear results
+              Clear the board
             </button>
           )}
         </div>
@@ -279,7 +327,9 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
       {shownPanels.length > 0 && (
         <section aria-labelledby={`${uid}-res`} className="results">
           <div className="results-head">
-            <h2 id={`${uid}-res`}>Responses</h2>
+            <h2 id={`${uid}-res`} ref={resultsRef} tabIndex={-1}>
+              {running ? 'Round in progress' : result?.vote ? `Result ${resultNotation(result)}` : 'Answers'}
+            </h2>
             {result && !blindActive && totalCost > 0 && (
               <p className="small muted">Estimated total for this round: {formatUsd(totalCost)}</p>
             )}
@@ -287,41 +337,50 @@ export default function ArenaPage({ draft, setDraft, settings, onSettingsChange,
           {pricingError && <p className="warning small">Prices could not be loaded ({pricingError}); costs show as n/a.</p>}
           <div className={`responses cols-${shownPanels.length}`}>
             {shownPanels.map((p, i) => (
-              <ResponsePanel
-                key={`${p.slot}-${i}`}
-                panel={p}
-                running={!result && panels[i]?.status === 'running'}
-                hidden={blindActive}
-                onStop={() => stop(i)}
-                notify={notify}
-                isWinner={result?.vote?.winner === p.slot}
-              />
+              <Fragment key={`${p.slot}-${i}`}>
+                {shownPanels.length === 2 && i === 1 && <BoardDivider />}
+                <ResponsePanel
+                  panel={p}
+                  running={!result && panels[i]?.status === 'running'}
+                  live={!result ? panels[i] : null}
+                  hidden={blindActive}
+                  onStop={() => stop(i)}
+                  notify={notify}
+                  isWinner={result?.vote?.winner === p.slot}
+                  isFastest={!blindActive && fastest === p.slot}
+                />
+              </Fragment>
             ))}
           </div>
 
           {result?.blind && !result.vote && (
-            <div className="panel vote" role="group" aria-labelledby={`${uid}-vote`}>
-              <h3 id={`${uid}-vote`}>Which answer is best?</h3>
-              <div className="row wrap">
-                {result.panels.map((p) => (
+            <div className="sheet vote" role="group" aria-labelledby={`${uid}-vote`}>
+              <h3 id={`${uid}-vote`}>
+                <KingIcon size={20} />
+                Record the result
+              </h3>
+              <div className="vote-buttons">
+                {result.panels.map((p, i) => (
                   <button key={p.slot} type="button" className="btn primary" onClick={() => vote(p.slot)}>
                     Model {p.slot} wins
+                    {result.panels.length === 2 && <span className="notation">{i === 0 ? '1–0' : '0–1'}</span>}
                   </button>
                 ))}
                 <button type="button" className="btn" onClick={() => vote('tie')}>
-                  Tie
+                  Draw
+                  <span className="notation">½–½</span>
                 </button>
                 {blindActive && (
                   <button type="button" className="link-btn" onClick={() => setRevealed(true)}>
-                    Reveal without voting
+                    Reveal without recording
                   </button>
                 )}
               </div>
-              <p className="small muted">Votes count toward your local leaderboard. Only blind votes count.</p>
+              <p className="small muted">Results count toward your leaderboard and crosstable. Only blind rounds count.</p>
             </div>
           )}
           {result && (
-            <p className="small muted">
+            <p className="small muted footnote">
               {result.panels.some((p) => p.inputEstimated || p.outputEstimated)
                 ? '~ = estimated (about 4 characters per token) because the provider did not report usage. '
                 : ''}

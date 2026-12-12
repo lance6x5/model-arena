@@ -24,15 +24,17 @@ It runs entirely in your browser (React + Vite) and is hosted on GitHub Pages. T
 ## Features
 
 - **2–4 contestants** from Anthropic, OpenAI, Google Gemini, OpenRouter, or a **custom OpenAI-compatible endpoint** (base URL + optional key). Verified suggested models, **Refresh models** to load the models your key can use, or type any model id.
-- **Streaming side by side**, a **Stop** button per panel and **Stop all**.
+- **Streaming side by side**, a **Stop** button per panel and **Stop all**. Each answer has a **chess clock** (time to first token and total time) that ticks live; the fastest finisher is marked.
+- **Key check before you send:** every contestant card shows whether its provider key (or custom endpoint) is ready, with a link to add it.
+- **Keyboard shortcut:** Ctrl + Enter (Cmd + Enter on a Mac) checks and sends the round.
 - **Per-panel stats:** time to first token, total time, input/output tokens (from each provider's usage report; when a provider doesn't report them they are estimated at about 4 characters per token and marked `~`), and estimated cost from [`/data/pricing.json`](public/data/pricing.json). OpenRouter's own reported cost is used when present and labelled "reported".
 - **See exactly what will be sent** before anything leaves your browser: destination host, model, masked key and the full raw request for every contestant.
-- **Blind mode:** columns are shuffled and named Model A–D, with provider, model, tokens and cost hidden. Vote (or call a tie), then the names are revealed. A local **win/loss leaderboard** is built from your blind votes.
-- **History** of every round in IndexedDB, with search, per-comparison or all-at-once **export to JSON or Markdown**.
+- **Blind mode:** columns are shuffled and named Model A–D, with provider, model, tokens and cost hidden. Record the result (a win or a draw), then the names are revealed. Results are written in chess notation (1–0, 0–1, ½–½). A local **leaderboard** (standings plus a head-to-head **crosstable**) is built from your blind results.
+- **History** of every round in IndexedDB, laid out as a numbered scoresheet, with search, **Rematch** (same prompt, same models), per-comparison or all-at-once **export to JSON or Markdown**.
 - **Import prompts from Promptvault** (its JSON export format) and use `{{variables}}`: each variable becomes a fill-in field. Save your own prompts too.
 - **Your data:** JSON backup export / import (merge by id) of history and prompts, and "Reset all data" with a typed confirmation (also forgets keys).
 - **Cost calculator:** input tokens, output tokens, requests per day, or paste text to estimate tokens; table sorted cheapest first; provider filter; shareable URL (`?in=1000&out=500&rpd=100`); "last updated" date and official pricing links; FAQ; works without JavaScript (the default table is pre-rendered at build time).
-- **Install app** button (when your browser supports installing), installable offline-capable PWA, light and dark mode, mobile-first layout that works at 375px, labelled and keyboard-navigable controls with visible focus.
+- **Install app** button (when your browser supports installing), installable offline-capable PWA, light and dark mode (a walnut-and-ivory chess-tournament look with self-hosted Libre Caslon fonts), mobile-first layout that works at 375px, labelled and keyboard-navigable controls with visible focus and 44 px touch targets.
 
 ## Providers and browser (CORS) access
 
@@ -153,6 +155,7 @@ index.html            arena (strict CSP)
 open/index.html       same arena, open CSP for remote custom endpoints (noindex)
 cost-calculator/      the AI API cost calculator page (strict CSP, FAQ JSON-LD, own OG image)
 public/data/pricing.json   the single price source
+public/fonts/         self-hosted Libre Caslon fonts (see THIRD-PARTY-NOTICES.md)
 src/
   lib/          pure logic: arena (stats, blind order, leaderboard), pricing (validation + cost
                 maths), calcRender, history (comparisons, Promptvault import, backup, Markdown),
@@ -161,12 +164,12 @@ src/
                 custom OpenAI-compatible), feedback, visits
   components/   React views: ArenaPage, ContestantPicker, ResponsePanel, SendPreviewDialog,
                 HistoryPage, LeaderboardPage, PromptsPage, SettingsPage, KeySlot, DataPage,
-                AboutPage, Header, Footer, FeedbackMenu, VisitCounter, StudioCredit
+                AboutPage, Header, Footer, FeedbackMenu, VisitCounter, StudioCredit, Icons
   calculator/   cost calculator script + styles
   hooks.js      hash routing, pricing loader, parallel streaming runner
   install.js    "Install app" button
 tests/          Vitest unit tests (providers + usage parsing + key isolation + CSP, pricing.json
-                validation + cost maths, arena stats, leaderboard, Promptvault import,
+                validation + cost maths, arena stats, leaderboard, crosstable, chess notation, Promptvault import,
                 backups/Markdown, settings, send preview, feedback URLs, visit counter)
 ```
 
@@ -178,7 +181,7 @@ Duelbench is **source-available**, not open source in the OSI sense. It is licen
 - **Commercial use needs a separate license:** this includes selling it, hosting it as a paid service, or using it inside a business product. Commercial licenses are available from Silverlight DevTech; to ask, open a [GitHub issue on this repo](https://github.com/lance6x5/model-arena/issues).
 - **Redistribution:** anyone who shares a copy must keep [LICENSE.md](LICENSE.md) and its `Required Notice:` line.
 
-Third-party dependencies (React, Vite, vite-plugin-pwa, Vitest) keep their own licenses. Model and provider names are trademarks of their owners; prices are facts copied from the providers' public pricing pages.
+Third-party dependencies (React, Vite, vite-plugin-pwa, Vitest) keep their own licenses. The bundled fonts are under the SIL Open Font License 1.1; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Model and provider names are trademarks of their owners; prices are facts copied from the providers' public pricing pages.
 
 ## Trademarks
 

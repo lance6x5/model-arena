@@ -6,6 +6,24 @@ All notable changes to Duelbench are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+- **A new look: the chess tournament.** Walnut and ivory in light mode, an ebony tournament hall at night in dark mode, Libre Caslon type (served from the app itself, no font CDN), a band of board squares under the header and a checkered divider between two contestants. Red is used for one thing only: the winner.
+- **Chess clocks.** Every answer has a clock with two faces, time to first token and total time, that tick live while the model is answering. When the round is over the faster model is marked "fastest".
+- **Results in chess notation.** Rounds are recorded as 1–0, 0–1 or ½–½ (and "B wins" for three or four models); rounds without a result show `*`. History is laid out as a numbered scoresheet.
+- **Keys are checked before you send.** Each contestant card now says "Key ready" (with the masked key) or "No key yet" with a link to add one, so a missing key no longer surprises you after you press Send.
+- **The answers come to you.** Pressing Send scrolls the board into view and moves keyboard focus to it, instead of leaving the answers below the fold.
+- Clearer wording: "Check & send", "Record the result", "Draw", "Clear the board"; the blind-mode switch says what it does.
+- Friendlier empty states for History and the Leaderboard, with the steps to get started and a button to the arena.
+- On phones the navigation is one scrollable row instead of three wrapped lines. All buttons and links are at least 44 px tall, focus rings are visible in both themes, and animations are skipped when your system asks for reduced motion.
+- New Duelbench icon: two pawns facing each other across the board.
+
+### Added
+- **Crosstable** on the Leaderboard: how every model scored against every other model head to head, from your blind results. The standings now show played, won, drawn and lost.
+- **Rematch** on any round in History: loads the same prompt and the same models into the arena, ready to send again.
+- **Keyboard shortcut**: Ctrl + Enter (Cmd + Enter on a Mac) in the arena checks and sends the round.
+
 ## [1.0.1] - 2026-12-02
 
 ### Security

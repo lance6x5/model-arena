@@ -5,7 +5,7 @@ import App from './App.jsx';
 import './styles.css';
 
 // Before rendering: the browser may fire beforeinstallprompt right after load.
-initInstallButton({ appName: 'Duelbench', selector: '.app-header' });
+initInstallButton({ appName: 'Duelbench', selector: '.header-inner' });
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

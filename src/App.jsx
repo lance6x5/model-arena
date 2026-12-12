@@ -15,6 +15,7 @@ import SettingsPage from './components/SettingsPage.jsx';
 import DataPage from './components/DataPage.jsx';
 import AboutPage from './components/AboutPage.jsx';
 import { currentBuildMode } from './lib/csp.js';
+import { rematchContestants } from './lib/arena.js';
 
 export const BLANK_DRAFT = { system: '', prompt: '', values: {} };
 
@@ -115,10 +116,21 @@ export default function App() {
     [notify]
   );
 
+  const rematch = useCallback(
+    (c) => {
+      const values = c.template && c.variables && typeof c.variables === 'object' ? { ...c.variables } : {};
+      setDraft({ system: c.system || '', prompt: c.template || c.prompt, values });
+      updateSettings((s) => ({ contestants: rematchContestants(c, s.contestants) }));
+      navigate('/');
+      notify('Rematch set up: same prompt, same models. Check and send when ready.');
+    },
+    [notify, updateSettings]
+  );
+
   const page = route.split('?')[0];
   let content;
   if (page === '/history') {
-    content = <HistoryPage comparisons={comparisons} loaded={loaded} onDelete={deleteComparison} onRerun={loadPromptIntoArena} notify={notify} />;
+    content = <HistoryPage comparisons={comparisons} loaded={loaded} onDelete={deleteComparison} onRerun={loadPromptIntoArena} onRematch={rematch} notify={notify} />;
   } else if (page === '/leaderboard') {
     content = <LeaderboardPage comparisons={comparisons} loaded={loaded} />;
   } else if (page === '/prompts') {

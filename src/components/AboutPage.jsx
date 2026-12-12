@@ -9,15 +9,15 @@ export default function AboutPage({ pricing }) {
       <h1 id={`${uid}-h`}>About Duelbench</h1>
       <p>
         Duelbench sends one prompt to two to four AI models at the same time and shows the answers side by side, with time to first
-        token, total time, input and output tokens, and an estimated cost for each. Vote blind to build your own leaderboard.
+        token, total time, input and output tokens, and an estimated cost for each. Judge blind to build your own leaderboard and crosstable.
       </p>
 
       <h2>How it works</h2>
       <ol>
         <li>Add your own API key for each provider you want to use (Keys &amp; settings).</li>
-        <li>Write a prompt (or import one from Promptvault), pick 2–4 contestants, and press <strong>Preview &amp; send</strong>.</li>
-        <li>Check exactly what will be sent, then press Send. Responses stream in; each column has its own Stop button.</li>
-        <li>In blind mode the columns are shuffled and named Model A–D. Vote, then the names are revealed.</li>
+        <li>Write a prompt (or import one from Promptvault), pick 2–4 contestants, and press <strong>Check &amp; send</strong> (or Ctrl + Enter).</li>
+        <li>Check exactly what will be sent, then press Send. Answers stream in, each with its own chess clock and Stop button.</li>
+        <li>In blind mode the columns are shuffled and named Model A–D. Record the result (a win or a draw), then the names are revealed.</li>
       </ol>
 
       <h2>Providers</h2>
